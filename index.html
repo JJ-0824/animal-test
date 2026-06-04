@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>나의 동물상 테스트 - 질문 10개로 찾는 내 동물 캐릭터</title>
+
+<!-- ===== 공유 메타태그 (og) ===== -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="나의 동물상 테스트 🐾">
+<meta property="og:description" content="질문 10개로 알아보는 내 동물 캐릭터! 너는 무슨 상일까?">
+<meta property="og:image" content="https://your-domain.com/og-image.png"><!-- TODO: 배포 후 실제 URL로 교체 -->
+<meta property="og:url" content="https://your-domain.com"><!-- TODO: 배포 후 실제 URL -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff8fab">
+
+<!-- ===== PWA manifest (인라인) ===== -->
+<link rel="manifest" href='data:application/json,{"name":"동물상테스트","short_name":"동물상","start_url":".","display":"standalone","background_color":"%23fff0f3","theme_color":"%23ff8fab","icons":[]}'>
+
+<!-- ===== 분석 코드 스텁 (GA4) — 배포 시 측정 ID 교체 ===== -->
+<!--
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+-->
+
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --pink:#ff8fab; --pink-d:#fb6f92; --bg:#fff0f3; --card:#ffffff;
+    --text:#3a3a3a; --sub:#8a8a8a; --line:#ffe0e9;
+  }
+  html,body{ background:var(--bg); color:var(--text);
+    font-family:'Apple SD Gothic Neo','Malgun Gothic','Pretendard',system-ui,sans-serif;
+    line-height:1.5; }
+  body{ display:flex; justify-content:center; }
+  #app{ width:100%; max-width:480px; min-height:100vh; background:var(--bg);
+    padding:20px 18px 40px; position:relative; }
+  .screen{ display:none; animation:fade .4s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
+
+  /* 광고 자리 (AdSense 들어갈 빈 div) */
+  .ad-slot{ width:100%; min-height:90px; margin:18px 0; border:1px dashed var(--line);
+    border-radius:14px; display:flex; align-items:center; justify-content:center;
+    color:var(--sub); font-size:12px; background:#fff8fa; }
+
+  /* 시작 화면 */
+  .hero{ text-align:center; padding:30px 0 10px; }
+  .hero .emoji{ font-size:64px; }
+  .hero h1{ font-size:26px; margin:14px 0 8px; font-weight:800; }
+  .hero p{ color:var(--sub); font-size:15px; margin-bottom:6px; }
+  .paws{ font-size:26px; letter-spacing:6px; margin:18px 0; }
+
+  .btn{ display:block; width:100%; padding:17px; border:none; border-radius:16px;
+    background:var(--pink-d); color:#fff; font-size:18px; font-weight:700;
+    cursor:pointer; box-shadow:0 6px 16px rgba(251,111,146,.35); transition:transform .1s; }
+  .btn:active{ transform:scale(.97); }
+  .btn.sub{ background:#fff; color:var(--pink-d); border:2px solid var(--pink-d); box-shadow:none; }
+
+  /* 진행바 */
+  .progress-wrap{ margin:6px 0 20px; }
+  .progress-bar{ height:8px; background:var(--line); border-radius:8px; overflow:hidden; }
+  .progress-fill{ height:100%; width:0; background:var(--pink-d); transition:width .35s ease; }
+  .q-count{ font-size:13px; color:var(--sub); margin-bottom:6px; text-align:center; }
+
+  /* 질문 */
+  .q-text{ font-size:21px; font-weight:800; margin:10px 0 22px; min-height:60px; }
+  .opt{ display:block; width:100%; text-align:left; padding:16px 18px; margin-bottom:12px;
+    border:2px solid var(--line); border-radius:15px; background:var(--card);
+    font-size:16px; cursor:pointer; transition:all .12s; }
+  .opt:active{ border-color:var(--pink-d); background:#fff5f8; }
+
+  /* 결과 */
+  .result-card{ background:var(--card); border-radius:22px; padding:26px 22px;
+    text-align:center; box-shadow:0 8px 24px rgba(251,111,146,.18); }
+  .result-card svg{ width:150px; height:150px; }
+  .result-card h2{ font-size:24px; margin:10px 0 4px; font-weight:800; }
+  .result-card .tagline{ color:var(--pink-d); font-weight:700; font-size:15px; margin-bottom:14px; }
+  .result-card .desc{ font-size:15px; color:#555; text-align:left; margin:14px 0; }
+  .kw{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:14px 0; }
+  .kw span{ background:var(--bg); color:var(--pink-d); padding:6px 12px;
+    border-radius:20px; font-size:13px; font-weight:600; }
+  .match{ display:flex; gap:10px; margin:16px 0 4px; }
+  .match div{ flex:1; background:var(--bg); border-radius:14px; padding:12px; font-size:13px; }
+  .match .big{ font-size:30px; display:block; margin-bottom:4px; }
+  .share-row{ display:flex; gap:10px; margin-top:14px; }
+  .share-row .btn{ font-size:15px; padding:14px; }
+  #shareCanvas{ display:none; }
+  .footer{ text-align:center; color:var(--sub); font-size:11px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 화면 1: 시작 ===== -->
+  <section id="start" class="screen active">
+    <div class="hero">
+      <div class="emoji">🐾</div>
+      <h1>나의 동물상 테스트</h1>
+      <p>질문 10개로 찾는 내 동물 캐릭터</p>
+      <p>너는 강아지상? 고양이상? 여우상?</p>
+      <div class="paws">🐶 🐱 🦊 🐻 🐰 🦌 🐺 🦦</div>
+    </div>
+    <div class="ad-slot">AD · 상단 광고 자리</div>
+    <button class="btn" onclick="startTest()">테스트 시작하기 →</button>
+  </section>
+
+  <!-- ===== 화면 2: 질문 ===== -->
+  <section id="quiz" class="screen">
+    <div class="progress-wrap">
+      <div class="q-count" id="qCount">1 / 10</div>
+      <div class="progress-bar"><div class="progress-fill" id="qFill"></div></div>
+    </div>
+    <div class="q-text" id="qText"></div>
+    <div id="qOptions"></div>
+  </section>
+
+  <!-- ===== 화면 3: 결과 ===== -->
+  <section id="result" class="screen">
+    <div class="result-card">
+      <div id="rSvg"></div>
+      <h2 id="rName"></h2>
+      <div class="tagline" id="rTag"></div>
+      <div class="kw" id="rKw"></div>
+      <div class="desc" id="rDesc"></div>
+      <div class="match">
+        <div><span class="big" id="rBestEmoji"></span><b>찰떡궁합</b><br><span id="rBest"></span></div>
+        <div><span class="big" id="rWorstEmoji"></span><b>상극</b><br><span id="rWorst"></span></div>
+      </div>
+    </div>
+
+    <div class="ad-slot">AD · 결과 하단 광고 자리</div>
+
+    <div class="share-row">
+      <button class="btn" onclick="shareImage()">📷 결과 이미지 저장/공유</button>
+    </div>
+    <div class="share-row">
+      <button class="btn sub" onclick="copyLink()">🔗 링크 복사</button>
+      <button class="btn sub" onclick="restart()">🔄 다시하기</button>
+    </div>
+    <canvas id="shareCanvas" width="600" height="800"></canvas>
+    <div class="footer">made for fun · 결과는 재미로만 봐주세요 🐾</div>
+  </section>
+
+</div>
+
+<script>
+/* ====================== 동물 데이터 ====================== */
+const ANIMALS = {
+  dog:   {name:"다정한 강아지상", emoji:"🐶", color:"#f6b352", tag:"세상 다정한 인간 강아지",
+    kw:["사교적","다정","에너지","충성"],
+    desc:"누구와도 금방 친해지는 분위기 메이커예요. 곁에 있으면 편안하고, 정이 많아 사람을 잘 챙깁니다. 다만 가끔은 거절을 못 해서 손해 보기도 해요.",
+    best:"otter", worst:"cat"},
+  cat:   {name:"도도한 고양이상", emoji:"🐱", color:"#b6a8d6", tag:"마이웨이 고양이",
+    kw:["독립적","쿨함","감각적","마이웨이"],
+    desc:"혼자만의 시간이 꼭 필요한 타입. 겉으론 도도해 보여도 마음을 연 사람에겐 한없이 다정해요. 분위기와 취향이 확실합니다.",
+    best:"wolf", worst:"dog"},
+  fox:   {name:"영리한 여우상", emoji:"🦊", color:"#ef7d57", tag:"눈치 100단 센스쟁이",
+    kw:["영리함","센스","눈치","위트"],
+    desc:"상황 파악이 빠르고 말 센스가 좋아요. 분위기를 읽고 사람을 다루는 데 능숙합니다. 머리 회전이 빨라 일도 똑소리 나게 처리해요.",
+    best:"bear", worst:"rabbit"},
+  bear:  {name:"든든한 곰상", emoji:"🐻", color:"#a9744f", tag:"마음 넓은 큰바위 얼굴",
+    kw:["든든함","느긋","진중","포용"],
+    desc:"믿고 기댈 수 있는 사람. 쉽게 동요하지 않고 묵묵히 자기 일을 해냅니다. 느긋해 보여도 결정적인 순간엔 누구보다 강해요.",
+    best:"rabbit", worst:"wolf"},
+  rabbit:{name:"섬세한 토끼상", emoji:"🐰", color:"#f48fb1", tag:"여리고 사랑스러운",
+    kw:["섬세함","공감","순수","귀여움"],
+    desc:"감정이 풍부하고 공감 능력이 뛰어나요. 작은 것도 잘 챙기는 다정한 사람. 다만 마음이 여려 상처도 잘 받습니다.",
+    best:"bear", worst:"fox"},
+  deer:  {name:"우아한 사슴상", emoji:"🦌", color:"#c79f7a", tag:"고요하고 우아한",
+    kw:["우아함","차분","감성","품위"],
+    desc:"조용하지만 존재감이 있는 타입. 감성이 깊고 자기만의 미감이 뚜렷해요. 서두르지 않고 천천히, 그러나 우아하게 나아갑니다.",
+    best:"cat", worst:"otter"},
+  wolf:  {name:"카리스마 늑대상", emoji:"🐺", color:"#7d8a99", tag:"타고난 리더",
+    kw:["카리스마","리더십","강단","집중"],
+    desc:"한번 정하면 끝까지 가는 추진력의 소유자. 무리를 이끄는 힘이 있고, 책임감이 강해요. 겉은 차가워도 내 사람은 끝까지 지킵니다.",
+    best:"cat", worst:"bear"},
+  otter: {name:"장난꾸러기 수달상", emoji:"🦦", color:"#6fae9e", tag:"호기심 대마왕",
+    kw:["활발함","호기심","유쾌","순발력"],
+    desc:"매 순간이 즐거운 분위기 폭격기. 호기심이 많아 새로운 걸 잘 시작해요. 함께 있으면 지루할 틈이 없는 비타민 같은 사람.",
+    best:"dog", worst:"deer"},
+};
+
+/* ====================== SVG 캐릭터 (직접 제작, 저작권/비용 0) ====================== */
+function animalSVG(key, size){
+  const c = ANIMALS[key].color;
+  const base = (inner)=>`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" width="${size||150}" height="${size||150}">${inner}</svg>`;
+  const face = `<circle cx="100" cy="110" r="58" fill="${c}"/>`;
+  const eyes = `<circle cx="80" cy="105" r="7" fill="#2a2a2a"/><circle cx="120" cy="105" r="7" fill="#2a2a2a"/><circle cx="82" cy="103" r="2.5" fill="#fff"/><circle cx="122" cy="103" r="2.5" fill="#fff"/>`;
+  const blush = `<ellipse cx="68" cy="125" rx="9" ry="6" fill="#ffffff" opacity=".35"/><ellipse cx="132" cy="125" rx="9" ry="6" fill="#ffffff" opacity=".35"/>`;
+  const shapes = {
+    dog:   `<ellipse cx="55" cy="80" rx="20" ry="30" fill="${c}" transform="rotate(-20 55 80)"/><ellipse cx="145" cy="80" rx="20" ry="30" fill="${c}" transform="rotate(20 145 80)"/>${face}${eyes}<ellipse cx="100" cy="125" rx="9" ry="7" fill="#2a2a2a"/><path d="M100 132 Q90 142 82 136 M100 132 Q110 142 118 136" stroke="#2a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>${blush}`,
+    cat:   `<polygon points="60,55 50,95 88,80" fill="${c}"/><polygon points="140,55 150,95 112,80" fill="${c}"/>${face}${eyes}<path d="M97 122 L103 122 L100 127 Z" fill="#2a2a2a"/><path d="M100 127 Q92 134 86 130 M100 127 Q108 134 114 130" stroke="#2a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><line x1="55" y1="115" x2="78" y2="118" stroke="#2a2a2a" stroke-width="2"/><line x1="145" y1="115" x2="122" y2="118" stroke="#2a2a2a" stroke-width="2"/>${blush}`,
+    fox:   `<polygon points="58,52 48,92 90,78" fill="${c}"/><polygon points="142,52 152,92 110,78" fill="${c}"/>${face}<path d="M70 150 Q100 175 130 150 L130 120 L70 120 Z" fill="#fff"/>${eyes}<path d="M97 122 L103 122 L100 127 Z" fill="#2a2a2a"/>${blush}`,
+    bear:  `<circle cx="58" cy="68" r="22" fill="${c}"/><circle cx="142" cy="68" r="22" fill="${c}"/><circle cx="58" cy="68" r="11" fill="#ffffff" opacity=".4"/><circle cx="142" cy="68" r="11" fill="#ffffff" opacity=".4"/>${face}${eyes}<ellipse cx="100" cy="126" rx="11" ry="8" fill="#2a2a2a"/>${blush}`,
+    rabbit:`<ellipse cx="78" cy="50" rx="14" ry="38" fill="${c}"/><ellipse cx="122" cy="50" rx="14" ry="38" fill="${c}"/><ellipse cx="78" cy="52" rx="6" ry="26" fill="#ffffff" opacity=".5"/><ellipse cx="122" cy="52" rx="6" ry="26" fill="#ffffff" opacity=".5"/>${face}${eyes}<path d="M97 122 L103 122 L100 127 Z" fill="#e06a8b"/>${blush}`,
+    deer:  `<path d="M70 60 Q55 30 48 40 Q60 45 62 65 Z" fill="#8a6d4f"/><path d="M130 60 Q145 30 152 40 Q140 45 138 65 Z" fill="#8a6d4f"/><ellipse cx="68" cy="78" rx="14" ry="22" fill="${c}"/><ellipse cx="132" cy="78" rx="14" ry="22" fill="${c}"/>${face}${eyes}<ellipse cx="100" cy="126" rx="8" ry="6" fill="#2a2a2a"/>${blush}`,
+    wolf:  `<polygon points="55,50 48,95 92,78" fill="${c}"/><polygon points="145,50 152,95 108,78" fill="${c}"/>${face}<path d="M72 148 Q100 172 128 148 L128 122 L72 122 Z" fill="#e8edf2"/>${eyes}<path d="M97 121 L103 121 L100 126 Z" fill="#2a2a2a"/>${blush}`,
+    otter: `<circle cx="62" cy="72" r="16" fill="${c}"/><circle cx="138" cy="72" r="16" fill="${c}"/>${face}<ellipse cx="100" cy="128" rx="26" ry="20" fill="#fff" opacity=".55"/>${eyes}<ellipse cx="100" cy="120" rx="9" ry="7" fill="#2a2a2a"/><path d="M100 127 Q92 134 86 130 M100 127 Q108 134 114 130" stroke="#2a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>${blush}`,
+  };
+  return base(shapes[key]);
+}
+
+/* ====================== 질문 데이터 ====================== */
+/* 각 선택지의 score: 해당 동물 키에 가중치 부여 */
+const QUESTIONS = [
+  {q:"주말에 갑자기 시간이 비었다. 뭐 할까?",
+   a:[{t:"친구들 불러서 신나게 놀기",s:{dog:2,otter:1}},
+      {t:"집에서 혼자 푹 쉬기",s:{cat:2,bear:1}},
+      {t:"안 가본 곳 무작정 탐험",s:{fox:1,wolf:1,otter:1}},
+      {t:"감성 카페에서 멍때리기",s:{deer:2,rabbit:1}}]},
+  {q:"처음 보는 사람들 사이에 떨어졌다.",
+   a:[{t:"내가 먼저 말 건다",s:{dog:1,wolf:1}},
+      {t:"일단 관찰하며 파악",s:{fox:2,cat:1}},
+      {t:"조용히 구석에 있는다",s:{rabbit:2,deer:1}},
+      {t:"분위기부터 띄운다",s:{otter:2,dog:1}}]},
+  {q:"친구가 고민 상담을 해왔다.",
+   a:[{t:"같이 울고 공감해준다",s:{rabbit:2,dog:1}},
+      {t:"현실적인 해결책을 준다",s:{fox:1,wolf:1}},
+      {t:"끝까지 들어준다",s:{bear:2,deer:1}},
+      {t:"기분 풀게 같이 놀러간다",s:{otter:2}}]},
+  {q:"내 방을 한마디로 하면?",
+   a:[{t:"취향 가득 꾸민 공간",s:{cat:1,deer:2}},
+      {t:"포근하고 편한 곳",s:{bear:2,rabbit:1}},
+      {t:"필요한 것만 깔끔하게",s:{wolf:2,fox:1}},
+      {t:"이것저것 많고 활기참",s:{otter:2,dog:1}}]},
+  {q:"새 프로젝트를 맡았다.",
+   a:[{t:"앞장서서 팀을 이끈다",s:{wolf:2}},
+      {t:"빠르게 요령을 찾는다",s:{fox:2}},
+      {t:"묵묵히 끝까지 책임진다",s:{bear:2}},
+      {t:"분위기 메이커로 돕는다",s:{dog:1,otter:1}}]},
+  {q:"연애할 때 나는?",
+   a:[{t:"표현 많고 다정한 스타일",s:{dog:2,rabbit:1}},
+      {t:"밀당하는 츤데레",s:{cat:2}},
+      {t:"듬직하게 챙겨주는 쪽",s:{bear:2,wolf:1}},
+      {t:"늘 새로운 데이트 제안",s:{otter:2,fox:1}}]},
+  {q:"스트레스 받으면?",
+   a:[{t:"수다로 푼다",s:{dog:2,otter:1}},
+      {t:"혼자만의 동굴로",s:{cat:2,wolf:1}},
+      {t:"맛있는 거 먹고 잔다",s:{bear:2}},
+      {t:"조용히 산책·드라이브",s:{deer:2,rabbit:1}}]},
+  {q:"친구들이 나를 부를 때 떠올리는 말은?",
+   a:[{t:"'걘 진짜 착해'",s:{dog:1,rabbit:1}},
+      {t:"'분위기 좋아'",s:{deer:2}},
+      {t:"'믿음직해'",s:{bear:1,wolf:1}},
+      {t:"'재밌어'",s:{otter:2,fox:1}}]},
+  {q:"여행 스타일은?",
+   a:[{t:"계획 빈틈없이 짜기",s:{wolf:1,fox:1}},
+      {t:"즉흥적으로 발길 가는 대로",s:{otter:2}},
+      {t:"느긋하게 한 곳에서 힐링",s:{bear:1,deer:1}},
+      {t:"맛집·감성 명소 위주",s:{cat:1,rabbit:1}}]},
+  {q:"마지막! 거울 속 내 표정은?",
+   a:[{t:"잘 웃는 편",s:{dog:2,otter:1}},
+      {t:"무표정·시크",s:{cat:2,wolf:1}},
+      {t:"순하고 편안",s:{bear:1,rabbit:1}},
+      {t:"차분하고 또렷",s:{deer:2,fox:1}}]},
+];
+
+/* ====================== 로직 ====================== */
+let qi = 0, scores = {}, resultKey = null;
+
+function $(id){ return document.getElementById(id); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); window.scrollTo(0,0); }
+
+function startTest(){
+  qi = 0; scores = {};
+  Object.keys(ANIMALS).forEach(k=>scores[k]=0);
+  show('quiz'); renderQ();
+  // gtag && gtag('event','test_start');
+}
+
+function renderQ(){
+  const item = QUESTIONS[qi];
+  $('qCount').textContent = (qi+1)+" / "+QUESTIONS.length;
+  $('qFill').style.width = ((qi)/QUESTIONS.length*100)+"%";
+  $('qText').textContent = item.q;
+  const box = $('qOptions'); box.innerHTML = "";
+  item.a.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className = "opt"; b.textContent = opt.t;
+    b.onclick = ()=>pick(opt.s);
+    box.appendChild(b);
+  });
+}
+
+function pick(s){
+  for(const k in s){ scores[k] += s[k]; }
+  qi++;
+  if(qi < QUESTIONS.length){ renderQ(); }
+  else { calcResult(); }
+}
+
+function calcResult(){
+  let best=null, max=-1;
+  for(const k in scores){ if(scores[k]>max){ max=scores[k]; best=k; } }
+  resultKey = best;
+  const a = ANIMALS[best];
+  $('rSvg').innerHTML = animalSVG(best,150);
+  $('rName').textContent = a.name;
+  $('rTag').textContent = '"'+a.tag+'"';
+  $('rDesc').textContent = a.desc;
+  $('rKw').innerHTML = a.kw.map(k=>`<span>#${k}</span>`).join('');
+  $('rBest').textContent = ANIMALS[a.best].name;
+  $('rBestEmoji').textContent = ANIMALS[a.best].emoji;
+  $('rWorst').textContent = ANIMALS[a.worst].name;
+  $('rWorstEmoji').textContent = ANIMALS[a.worst].emoji;
+  $('qFill').style.width = "100%";
+  show('result');
+  // gtag && gtag('event','test_result',{animal:best});
+}
+
+function restart(){ show('start'); }
+
+function copyLink(){
+  const url = location.href;
+  if(navigator.clipboard){ navigator.clipboard.writeText(url).then(()=>alert('링크가 복사됐어요! 친구에게 공유해보세요 🐾')); }
+  else { prompt('아래 링크를 복사하세요', url); }
+}
+
+/* ===== 결과 이미지 카드 생성 (Canvas) → 공유/저장 ===== */
+function drawCard(cb){
+  const a = ANIMALS[resultKey];
+  const cv = $('shareCanvas'), ctx = cv.getContext('2d');
+  const W=cv.width, H=cv.height;
+  // 배경 그라데이션
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fff0f3'); g.addColorStop(1,'#ffe0e9');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // 카드
+  ctx.fillStyle='#fff'; roundRect(ctx,50,90,W-100,H-180,40); ctx.fill();
+  // 상단 라벨
+  ctx.fillStyle=a.color; ctx.font='bold 30px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('나의 동물상은?', W/2, 70);
+  // SVG → 이미지로 변환 후 그리기
+  const svgStr = animalSVG(resultKey,260);
+  const img = new Image();
+  const svg64 = 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svgStr)));
+  img.onload = function(){
+    ctx.drawImage(img,(W-260)/2,150,260,260);
+    ctx.fillStyle='#3a3a3a'; ctx.font='bold 44px sans-serif';
+    ctx.fillText(a.name, W/2, 470);
+    ctx.fillStyle=a.color; ctx.font='bold 26px sans-serif';
+    ctx.fillText('"'+a.tag+'"', W/2, 515);
+    // 키워드
+    ctx.fillStyle='#888'; ctx.font='22px sans-serif';
+    ctx.fillText(a.kw.map(k=>'#'+k).join('  '), W/2, 565);
+    // 궁합
+    ctx.fillStyle='#3a3a3a'; ctx.font='22px sans-serif';
+    ctx.fillText('찰떡궁합 '+ANIMALS[a.best].emoji+' '+ANIMALS[a.best].name, W/2, 630);
+    ctx.fillText('상극 '+ANIMALS[a.worst].emoji+' '+ANIMALS[a.worst].name, W/2, 665);
+    // 하단
+    ctx.fillStyle=a.color; ctx.font='bold 24px sans-serif';
+    ctx.fillText('🐾 나의 동물상 테스트', W/2, H-55);
+    cb(cv);
+  };
+  img.src = svg64;
+}
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+function shareImage(){
+  drawCard(function(cv){
+    cv.toBlob(function(blob){
+      const file = new File([blob],'animal-result.png',{type:'image/png'});
+      // Web Share API (모바일에서 인스타·카톡 등으로 바로 공유)
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:'나의 동물상 테스트', text:'내 동물상 결과 나왔어! 너도 해봐 🐾 '+location.href})
+          .catch(()=>{});
+      } else {
+        // 데스크탑 등: 다운로드
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href=url; a.download='나의동물상.png'; a.click();
+        URL.revokeObjectURL(url);
+        alert('결과 이미지가 저장됐어요! 인스타·카톡에 공유해보세요 🐾');
+      }
+    },'image/png');
+  });
+}
+</script>
+</body>
+</html>
